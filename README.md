@@ -1,0 +1,127 @@
+# ajs-eink-sync
+
+Ứng dụng dòng lệnh Windows đồng bộ **số liệu sử dụng AI** (Claude, Antigravity, Grok) lên **màn e-ink Bluetooth LE**
+dùng chip nRF52 (firmware EPD-nRF5). Chạy độc lập, không cần tài khoản hay máy chủ nào khác: số liệu lấy từ các CLI đã
+đăng nhập sẵn trên máy, ảnh được vẽ và gửi thẳng qua Bluetooth.
+
+Bố cục màn 250×128:
+
+- Tiêu đề `AI USAGE` kèm ngày giờ cập nhật.
+- 3 cột CLAUDE | ANTIGRAV | GROK; số % lớn theo cửa sổ 5 giờ.
+- Thanh 5h và 7d (Grok: theo tuần), dòng `R:` là giờ / thứ hạn mức làm mới.
+- Từ ngưỡng cảnh báo (mặc định 80%) thì tên cột, số % và thanh chuyển màu đỏ.
+- Chân trang cấu hình được (mặc định `AutoLISP JUST SIMPLE - autolisp.vn`).
+
+## Phần cứng hỗ trợ
+
+| Thành phần | Giá trị |
+|---|---|
+| Màn | 2.13" 250×128, đen / trắng / đỏ |
+| Chip | nRF52 (firmware EPD-nRF5 hoặc bản fork, tên quảng bá `NRF_EPD_xxxx`) |
+| Cấu hình màn | model 2, panel `0x21` (ứng dụng tự đọc và từ chối màn khác) |
+| Định dạng gói ảnh | kiểu cũ, không nén RLE |
+| Máy tính | Windows 10 2004 (19041) trở lên, có Bluetooth LE |
+
+## Yêu cầu
+
+- [.NET SDK 10](https://dotnet.microsoft.com/download) (để build) hoặc .NET 10 Runtime (để chạy bản đã build).
+- Nguồn số liệu (thiếu nguồn nào thì cột đó hiện `--`, các cột khác vẫn chạy):
+  - **Claude**: [Claude Code CLI](https://docs.claude.com/en/docs/claude-code) đã đăng nhập gói Pro/Max — ứng dụng gọi
+    `claude -p /usage` (lệnh cục bộ, không tốn token). Có thể thêm statusLine (xem dưới) để số liệu cập nhật ngay khi
+    đang dùng Claude Code.
+  - **Antigravity**: CLI `agy` đã đăng nhập — gọi `agy -p /usage --output-format json`.
+  - **Grok**: Grok CLI (`grok`) đã đăng nhập — gọi `grok agent stdio` với method `_x.ai/billing`.
+
+Đường dẫn CLI tự dò theo `PATH`; có thể chỉ định bằng biến môi trường `AJS_CLAUDE`, `AJS_AGY`, `AJS_GROK`.
+
+## Build
+
+```powershell
+git clone https://github.com/ajsjsc/ajs-eink-sync.git
+cd ajs-eink-sync
+dotnet build -c Release
+```
+
+Bản chạy một file:
+
+```powershell
+dotnet publish src/AjsEinkSync -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -o publish
+```
+
+## Cách chạy
+
+```powershell
+# Vẽ ảnh xem trước (không gửi) ra %APPDATA%\ajs-eink-sync\preview.png
+ajs-eink-sync preview
+ajs-eink-sync preview --out D:\tmp\eink.png
+
+# Quét tìm màn (bấm nút trên màn để đánh thức trước)
+ajs-eink-sync scan --save
+
+# Gửi lên màn một lần
+ajs-eink-sync send
+
+# Chạy lặp: lấy số liệu mỗi 5 phút, chỉ gửi khi số liệu đổi, tối thiểu 10 phút một lần
+ajs-eink-sync run
+```
+
+Lần gửi đầu nếu chưa có địa chỉ màn, ứng dụng tự quét tên `NRF_EPD…` và lưu địa chỉ vào file cấu hình trên máy.
+Không chạy đồng thời hai ứng dụng cùng gửi lên một màn (vd tắt tùy chọn e-ink của ứng dụng khác khi dùng `run`).
+
+Chạy nền khi đăng nhập Windows: tạo shortcut tới `ajs-eink-sync.exe run` trong `shell:startup`, hoặc dùng Task Scheduler.
+
+## Cấu hình
+
+File `%APPDATA%\ajs-eink-sync\settings.json` (tự tạo lần chạy đầu; thiếu trường nào thì dùng mặc định):
+
+| Trường | Mặc định | Ý nghĩa |
+|---|---|---|
+| `DeviceAddress` | `null` | Địa chỉ Bluetooth của màn (12 ký tự hex); trống thì tự quét |
+| `DeviceNamePrefix` | `NRF_EPD` | Tiền tố tên quảng bá khi quét |
+| `ScanSeconds` | `10` | Thời gian quét |
+| `WarnPercent` | `80` | Ngưỡng tô đỏ |
+| `Footer` | `AutoLISP JUST SIMPLE - autolisp.vn` | Chân trang |
+| `PollMinutes` | `5` | Chu kỳ lấy số liệu của `run` |
+| `MinSendMinutes` | `10` | Khoảng cách tối thiểu giữa 2 lần gửi (không dưới 10) |
+| `EnableClaude` / `EnableAntigravity` / `EnableGrok` | `true` | Bật / tắt từng nguồn |
+| `UseClaudeCli` | `true` | Gọi `claude -p /usage` |
+| `ClaudeUsageFiles` | `[]` | File `rate_limits` của statusLine; trống = `%APPDATA%\ajs-eink-sync\claude_usage.json` và `%APPDATA%\AJSClipboard\claude_usage.json` |
+
+Nhật ký: `%APPDATA%\ajs-eink-sync\eink-sync.log`.
+
+### statusLine của Claude Code (tùy chọn)
+
+Chép `scripts/claude-statusline.ps1` vào một thư mục cố định rồi thêm vào `~/.claude/settings.json`:
+
+```json
+{
+  "statusLine": {
+    "type": "command",
+    "command": "powershell -NoProfile -ExecutionPolicy Bypass -File \"C:/duong/dan/claude-statusline.ps1\""
+  }
+}
+```
+
+Mỗi khi một phiên Claude Code trả lời, script ghi `rate_limits` ra `%APPDATA%\ajs-eink-sync\claude_usage.json`;
+ứng dụng lấy số mới hơn giữa file này và `claude -p /usage`.
+
+## Giao thức BLE (tóm tắt)
+
+- Service `62750001-d828-918d-fb46-b6c11c675aec`, characteristic `62750002-d828-918d-fb46-b6c11c675aec`
+  (ghi có phản hồi + notify). Sau khi bật notify, màn gửi gói cấu hình: byte 7 = model, byte 13 = panel.
+- Trình tự một lần cập nhật:
+  1. `20 <unix time 4 byte big-endian> <múi giờ> 00` — SET_TIME, mode 0;
+  2. `01` — INIT;
+  3. `30 0F <dữ liệu>` cho gói đầu lớp đen, `30 FF <dữ liệu>` cho các gói tiếp theo (bit 1 = không phải đen);
+  4. `30 00 <dữ liệu>` cho gói đầu lớp đỏ, `30 F0 <dữ liệu>` cho các gói tiếp theo (đảo bit: 0 = đỏ);
+  5. `05` — REFRESH (màn 3 màu mất khoảng 30 giây).
+- Ảnh quét theo cột: x từ phải sang trái, trong mỗi cột y từ trên xuống, bit cao trước; mỗi lớp 250×128/8 = 4000 byte.
+- Mỗi gói ≤ 128 byte (kể cả 2 byte đầu), đồng thời vừa MTU hiện tại.
+- Rớt kết nối giữa chừng: kết nối lại và gửi lại từ đầu, tối đa 3 lần.
+
+Giao thức được tìm hiểu từ dự án [tsl0922/EPD-nRF5](https://github.com/tsl0922/EPD-nRF5) (GPL-3.0). Mã nguồn
+trong repo này tự viết lại hoàn toàn, không chép mã của dự án gốc.
+
+## Giấy phép
+
+[MIT](LICENSE) © AJS JSC (AutoLISP JUST SIMPLE) — [autolisp.vn](https://autolisp.vn)
