@@ -9,6 +9,10 @@ sẵn trên máy, ảnh được vẽ và gửi thẳng qua Bluetooth.
 >
 > ⬇️ Tải bản cài: [Releases](https://github.com/ajsjsc/ajs-eink-sync/releases/latest) · 🛒 Mua màn e-ink: [s.shopee.vn/3g5fm4XkM4](https://s.shopee.vn/3g5fm4XkM4)
 
+🎬 **Video giới thiệu (57 giây)** — bấm ảnh để xem trên YouTube:
+
+[![AJS E-ink Sync — xem mức dùng Claude, Antigravity, Grok trên màn e-ink](https://img.youtube.com/vi/81ZNubkP4a8/hqdefault.jpg)](https://youtube.com/shorts/81ZNubkP4a8)
+
 Có hai bản dùng chung một lõi:
 
 | Bản | Tệp chạy | Dùng khi |
@@ -33,6 +37,21 @@ Bố cục màn 250×128:
 | Cấu hình màn | model 2, panel `0x21` (ứng dụng tự đọc và từ chối màn khác) |
 | Định dạng gói ảnh | kiểu cũ, không nén RLE |
 | Máy tính | Windows 10 2004 (19041) trở lên, có Bluetooth LE |
+
+Mua màn: [s.shopee.vn/3g5fm4XkM4](https://s.shopee.vn/3g5fm4XkM4) (mẫu đã thử với ứng dụng).
+
+### Màn e-ink tương tự trên Shopee (tham khảo)
+
+| Sản phẩm | Link |
+|---|---|
+| Bộ màn hình mực điện tử E-Ink 2.9" 3 màu (DIY) | [s.shopee.vn/5LDtrigm0m](https://s.shopee.vn/5LDtrigm0m) |
+| Màn hình mực E-ink 2.13" mạch đã nạp firmware đồng hồ | [s.shopee.vn/5VXK41g8fp](https://s.shopee.vn/5VXK41g8fp) |
+| Màn hình mực E-Ink 2.13" (DIY) | [s.shopee.vn/5fqkGKfVKs](https://s.shopee.vn/5fqkGKfVKs) |
+| Màn hình Eink 2.13" firmware đồng hồ lịch âm dương | [s.shopee.vn/5qAASderzv](https://s.shopee.vn/5qAASderzv) |
+| Màn hình mực E-ink 4.2" dùng app Eink Clock | [s.shopee.vn/60TaeweEey](https://s.shopee.vn/60TaeweEey) |
+
+Các mẫu này có thể dùng chip / firmware khác: ứng dụng chỉ chạy với màn đúng thông số ở bảng trên (nRF52, EPD-nRF5,
+2.13" ba màu) — hỏi người bán trước khi mua. Link Shopee là link tiếp thị liên kết (giá không đổi, AJS nhận hoa hồng nhỏ).
 
 ## Yêu cầu
 
