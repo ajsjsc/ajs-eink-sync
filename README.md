@@ -4,6 +4,11 @@
 nRF52 (firmware EPD-nRF5). Chạy độc lập, không cần tài khoản hay máy chủ nào khác: số liệu lấy từ các CLI đã đăng nhập
 sẵn trên máy, ảnh được vẽ và gửi thẳng qua Bluetooth.
 
+> 📖 **Hướng dẫn sử dụng cho người dùng** (tải, cài, kết nối màn, có ảnh minh hoạ):
+> [autolisp.vn/w/ajs-eink-sync-huong-dan-su-dung](https://autolisp.vn/w/ajs-eink-sync-huong-dan-su-dung)
+>
+> ⬇️ Tải bản cài: [Releases](https://github.com/ajsjsc/ajs-eink-sync/releases/latest) · 🛒 Mua màn e-ink: [s.shopee.vn/3g5fm4XkM4](https://s.shopee.vn/3g5fm4XkM4)
+
 Có hai bản dùng chung một lõi:
 
 | Bản | Tệp chạy | Dùng khi |
