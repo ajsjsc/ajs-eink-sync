@@ -44,6 +44,12 @@ public sealed class SyncOptions
     /// <summary>Gọi <c>claude -p /usage</c> để lấy hạn mức (lệnh cục bộ, không tốn token).</summary>
     public bool UseClaudeCli { get; set; } = true;
 
+    /// <summary>Bản khay: tự gửi lên màn khi số liệu đổi (tắt thì chỉ cập nhật số liệu, gửi bằng tay).</summary>
+    public bool AutoSync { get; set; } = true;
+
+    /// <summary>Cài đặt giao diện của bản khay (Sáng / Tối, ngôn ngữ, trang đang mở) do AJS.Wpf.Shell ghi.</summary>
+    public Dictionary<string, string> Ui { get; set; } = new();
+
     [JsonIgnore]
     public int EffectiveMinSendMinutes => Math.Max(10, MinSendMinutes);
 
@@ -87,12 +93,17 @@ public sealed class SyncOptions
         return new SyncOptions();
     }
 
+    private static readonly object SaveGate = new();
+
     public void Save()
     {
-        Directory.CreateDirectory(ConfigDirectory);
-        string tmp = ConfigPath + ".tmp";
-        File.WriteAllText(tmp, JsonSerializer.Serialize(this, JsonOptions), new UTF8Encoding(false));
-        File.Move(tmp, ConfigPath, overwrite: true);
+        lock (SaveGate)
+        {
+            Directory.CreateDirectory(ConfigDirectory);
+            string tmp = ConfigPath + ".tmp";
+            File.WriteAllText(tmp, JsonSerializer.Serialize(this, JsonOptions), new UTF8Encoding(false));
+            File.Move(tmp, ConfigPath, overwrite: true);
+        }
     }
 }
 
@@ -100,12 +111,24 @@ public sealed class SyncOptions
 public static class Log
 {
     private static readonly object Gate = new();
+    private static readonly Queue<string> Recent = new();
+
+    /// <summary>Một dòng nhật ký mới (đã kèm giờ); bản khay dùng để hiện trang Nhật ký.</summary>
+    public static event Action<string>? Written;
+
+    /// <summary>Tối đa 300 dòng gần nhất trong phiên.</summary>
+    public static IReadOnlyList<string> RecentLines()
+    {
+        lock (Gate) return Recent.ToList();
+    }
 
     public static void Write(string message)
     {
         string line = $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} {message}";
         lock (Gate)
         {
+            Recent.Enqueue(line);
+            while (Recent.Count > 300) Recent.Dequeue();
             Console.WriteLine(line);
             try
             {
@@ -118,5 +141,6 @@ public static class Log
             {
             }
         }
+        try { Written?.Invoke(line); } catch { }
     }
 }

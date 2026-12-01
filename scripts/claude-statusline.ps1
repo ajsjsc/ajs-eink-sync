@@ -1,4 +1,4 @@
-# ajs-eink-sync - statusLine cho Claude Code.
+﻿# ajs-eink-sync - statusLine cho Claude Code.
 # Claude Code gửi JSON trạng thái qua stdin; script lưu phần rate_limits (hạn mức gói Pro/Max) ra
 # %APPDATA%\ajs-eink-sync\claude_usage.json để ajs-eink-sync đọc, rồi in một dòng trạng thái ngắn.
 $ErrorActionPreference = 'SilentlyContinue'

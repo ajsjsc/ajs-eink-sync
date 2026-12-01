@@ -34,7 +34,7 @@ public interface IUsageProvider
     Task<UsageSnapshot> FetchAsync(CancellationToken ct);
 }
 
-internal static class UsageUtil
+public static class UsageUtil
 {
     public static double Clamp(double v) => double.IsNaN(v) ? 0 : Math.Clamp(v, 0, 100);
 

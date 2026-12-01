@@ -1,8 +1,6 @@
-using System.Drawing.Imaging;
 using System.Text;
 using AjsEinkSync;
 using AjsEinkSync.Eink;
-using AjsEinkSync.Usage;
 
 Console.OutputEncoding = Encoding.UTF8;
 
@@ -23,6 +21,16 @@ Console.CancelKeyPress += (_, e) =>
 
 var options = SyncOptions.Load();
 if (!File.Exists(SyncOptions.ConfigPath)) options.Save(); // tạo file cấu hình mặc định để người dùng sửa
+if (Arg("--address") is { } addr)
+{
+    if (!EpdBleSender.TryParseAddress(addr, out _))
+    {
+        Console.WriteLine("Địa chỉ không hợp lệ (cần 12 ký tự hex, vd AABBCCDDEEFF).");
+        return 1;
+    }
+    options.DeviceAddress = addr; // chỉ dùng cho lần chạy này, không lưu
+}
+using var engine = new SyncEngine(options);
 
 try
 {
@@ -47,111 +55,42 @@ catch (Exception ex)
     return 1;
 }
 
-async Task<EinkFrame> RenderCurrentAsync(CancellationToken ct)
+void CopyPreview()
 {
-    var snapshots = await UsageCollector.CollectAsync(options, ct);
-    foreach (var s in snapshots) Log.Write(UsageCollector.Describe(s));
-    return EinkRenderer.Render(snapshots, options.WarnPercent, options.Footer, DateTime.Now);
-}
-
-string SavePreview(EinkFrame frame, string? path)
-{
-    path = Path.GetFullPath(path ?? Path.Combine(SyncOptions.ConfigDirectory, "preview.png"));
-    Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-    frame.Bitmap.Save(path, ImageFormat.Png);
-    return path;
+    if (Arg("--out") is not { } output || engine.PreviewPng == null) return;
+    output = Path.GetFullPath(output);
+    Directory.CreateDirectory(Path.GetDirectoryName(output)!);
+    File.WriteAllBytes(output, engine.PreviewPng);
+    Log.Write("Đã lưu ảnh: " + output);
 }
 
 async Task<int> PreviewAsync(CancellationToken ct)
 {
-    using var frame = await RenderCurrentAsync(ct);
-    Log.Write("Đã vẽ ảnh xem trước: " + SavePreview(frame, Arg("--out")));
+    await engine.RefreshAsync(ct);
+    Log.Write("Ảnh xem trước: " + SyncEngine.DefaultPreviewPath);
+    CopyPreview();
     return 0;
-}
-
-async Task<ulong?> ResolveAddressAsync(CancellationToken ct)
-{
-    string? fromArg = Arg("--address");
-    if (EpdBleSender.TryParseAddress(fromArg ?? options.DeviceAddress, out ulong address)) return address;
-
-    Log.Write($"Đang quét tìm màn e-ink ({options.DeviceNamePrefix}…) trong {options.ScanSeconds} giây...");
-    var found = await EpdBleSender.ScanAsync(options.DeviceNamePrefix, TimeSpan.FromSeconds(Math.Max(3, options.ScanSeconds)), ct);
-    if (found == null)
-    {
-        Log.Write("Không thấy màn nào. Bấm nút trên màn để đánh thức rồi thử lại.");
-        return null;
-    }
-    options.DeviceAddress = EpdBleSender.FormatAddress(found.Value.Address);
-    options.Save();
-    Log.Write($"Đã tìm thấy {found.Value.Name} — lưu địa chỉ vào {SyncOptions.ConfigPath}.");
-    return found.Value.Address;
-}
-
-async Task<bool> PushAsync(EinkFrame frame, CancellationToken ct)
-{
-    ulong? address = await ResolveAddressAsync(ct);
-    if (address == null) return false;
-    await new EpdBleSender(Log.Write).SendAsync(address.Value, frame, ct);
-    return true;
 }
 
 async Task<int> SendAsync(CancellationToken ct)
 {
-    using var frame = await RenderCurrentAsync(ct);
-    Log.Write("Ảnh gửi đi: " + SavePreview(frame, Arg("--out")));
-    return await PushAsync(frame, ct) ? 0 : 2;
+    await engine.RefreshAsync(ct);
+    CopyPreview();
+    return await engine.PushAsync(force: true, ct) ? 0 : 2;
 }
 
 async Task<int> RunAsync(CancellationToken ct)
 {
-    var poll = TimeSpan.FromMinutes(Math.Max(1, options.PollMinutes));
-    var minSend = TimeSpan.FromMinutes(options.EffectiveMinSendMinutes);
-    Log.Write($"Chạy lặp: lấy số liệu mỗi {poll.TotalMinutes:0} phút, gửi khi số liệu đổi, tối thiểu {minSend.TotalMinutes:0} phút một lần. Ctrl+C để dừng.");
-
-    string? lastSignature = null;
-    DateTime lastSentUtc = DateTime.MinValue;
+    Log.Write($"Chạy lặp: lấy số liệu mỗi {Math.Max(1, options.PollMinutes)} phút, gửi khi số liệu đổi, " +
+              $"tối thiểu {options.EffectiveMinSendMinutes} phút một lần. Ctrl+C để dừng.");
     while (true)
     {
-        ct.ThrowIfCancellationRequested();
-        try
-        {
-            using var frame = await RenderCurrentAsync(ct);
-            SavePreview(frame, null);
-            if (frame.Signature == lastSignature)
-                Log.Write("Số liệu không đổi — không gửi.");
-            else if (DateTime.UtcNow - lastSentUtc < minSend)
-                Log.Write($"Số liệu đổi nhưng chưa đủ {minSend.TotalMinutes:0} phút từ lần gửi trước — chờ lượt sau.");
-            else
-            {
-                lastSentUtc = DateTime.UtcNow; // kể cả khi lỗi, để không gửi dồn dập
-                if (await PushAsync(frame, ct)) lastSignature = frame.Signature;
-            }
-        }
-        catch (Exception ex) when (ex is not OperationCanceledException)
-        {
-            Log.Write("Lỗi: " + ex.GetBaseException().Message);
-        }
-        await Task.Delay(poll, ct);
+        await engine.TickAsync(autoSend: true, ct);
+        await Task.Delay(TimeSpan.FromMinutes(Math.Max(1, options.PollMinutes)), ct);
     }
 }
 
-async Task<int> ScanAsync(CancellationToken ct)
-{
-    var found = await EpdBleSender.ScanAsync(options.DeviceNamePrefix, TimeSpan.FromSeconds(Math.Max(3, options.ScanSeconds)), ct);
-    if (found == null)
-    {
-        Log.Write("Không thấy màn nào.");
-        return 2;
-    }
-    Log.Write($"{found.Value.Name} — {EpdBleSender.FormatAddress(found.Value.Address)}");
-    if (Flag("--save"))
-    {
-        options.DeviceAddress = EpdBleSender.FormatAddress(found.Value.Address);
-        options.Save();
-        Log.Write("Đã lưu địa chỉ vào " + SyncOptions.ConfigPath);
-    }
-    return 0;
-}
+async Task<int> ScanAsync(CancellationToken ct) => await engine.ScanAsync(Flag("--save"), ct) == null ? 2 : 0;
 
 int ShowConfig()
 {
@@ -166,12 +105,13 @@ int Help()
         ajs-eink-sync — đồng bộ AI Usage (Claude, Antigravity, Grok) lên màn e-ink nRF52 qua Bluetooth LE
 
         Lệnh:
-          preview [--out file.png]                  Lấy số liệu, vẽ ảnh 250x128 ra PNG (không gửi)
+          preview [--out file.png]                  Lấy số liệu, vẽ ảnh 250x128 (không gửi)
           send [--address AABBCCDDEEFF] [--out f]   Lấy số liệu, vẽ và gửi lên màn một lần
           run                                       Chạy lặp: chỉ gửi khi số liệu đổi, tối thiểu 10 phút một lần
           scan [--save]                             Quét tìm màn (tên NRF_EPD…), --save để lưu địa chỉ
           config                                    In đường dẫn và nội dung file cấu hình
 
+        Bản có giao diện (khay hệ thống): ajs-eink-sync-tray.exe
         Cấu hình: %APPDATA%\ajs-eink-sync\settings.json
         """);
     return command == "help" ? 0 : 1;

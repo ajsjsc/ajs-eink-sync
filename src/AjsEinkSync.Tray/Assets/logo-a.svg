@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Lớp chữ A — tách từ 09.AJSClipboard/logo-ajs.svg (lớp Layer_x0020_1), cùng viewBox để xếp chồng và làm animation từng lớp -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44097.2 44097.2" width="44097.2" height="44097.2">
+  <!-- Khung trong suốt = vùng bao vòng ngoài: SvgViewbox co giãn theo vùng bao nội dung, khung này giữ 3 lớp cùng tỉ lệ / vị trí -->
+  <rect x="4409.71" y="4409.71" width="35277.78" height="35277.78" fill="white" fill-opacity="0" />
+  <polygon fill="white" points="16566.54,25886.98 17937.06,21446.81 25292.15,21446.81 26662.66,25886.98 "/>
+  <polygon fill="white" points="12409.32,29073.46 19398.94,10790.41 24698.26,10790.41 31687.89,29073.46 26114.46,29073.46 20952.19,13715.69 23053.65,13715.69 17891.37,29073.46 "/>
+</svg>

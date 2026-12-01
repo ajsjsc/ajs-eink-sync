@@ -1,8 +1,15 @@
 # ajs-eink-sync
 
-Ứng dụng dòng lệnh Windows đồng bộ **số liệu sử dụng AI** (Claude, Antigravity, Grok) lên **màn e-ink Bluetooth LE**
-dùng chip nRF52 (firmware EPD-nRF5). Chạy độc lập, không cần tài khoản hay máy chủ nào khác: số liệu lấy từ các CLI đã
-đăng nhập sẵn trên máy, ảnh được vẽ và gửi thẳng qua Bluetooth.
+Ứng dụng Windows đồng bộ **số liệu sử dụng AI** (Claude, Antigravity, Grok) lên **màn e-ink Bluetooth LE** dùng chip
+nRF52 (firmware EPD-nRF5). Chạy độc lập, không cần tài khoản hay máy chủ nào khác: số liệu lấy từ các CLI đã đăng nhập
+sẵn trên máy, ảnh được vẽ và gửi thẳng qua Bluetooth.
+
+Có hai bản dùng chung một lõi:
+
+| Bản | Tệp chạy | Dùng khi |
+|---|---|---|
+| Khay hệ thống (có giao diện) | `ajs-eink-sync-tray.exe` | Dùng hằng ngày: chạy nền, biểu tượng khay hiện số %, cửa sổ xem và cài đặt |
+| Dòng lệnh | `ajs-eink-sync.exe` | Script, Task Scheduler, kiểm tra nhanh |
 
 Bố cục màn 250×128:
 
@@ -45,10 +52,41 @@ dotnet build -c Release
 Bản chạy một file:
 
 ```powershell
+dotnet publish src/AjsEinkSync.Tray -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -o publish
 dotnet publish src/AjsEinkSync -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -o publish
 ```
 
-## Cách chạy
+Cấu trúc:
+
+| Thư mục | Nội dung |
+|---|---|
+| `src/AjsEinkSync.Core` | Lõi: lấy số liệu (`Usage/`), vẽ ảnh và gửi BLE (`Eink/`), vòng đồng bộ `SyncEngine`, cấu hình `SyncOptions` |
+| `src/AjsEinkSync` | Bản dòng lệnh |
+| `src/AjsEinkSync.Tray` | Bản khay: `TrayController` (biểu tượng, menu, vòng nền), `MainWindow` (cửa sổ), logo AJS chuyển động |
+| `src/AJS.Wpf.Shell` | Bản chép khung cửa sổ WPF dùng chung của AJS (xem README trong thư mục) |
+
+## Bản khay hệ thống
+
+Chạy `ajs-eink-sync-tray.exe`. Ứng dụng chỉ chạy một phiên; mở lần nữa thì hiện lại cửa sổ.
+
+- **Biểu tượng khay**: số % cao nhất (cửa sổ 5 giờ) của 3 dịch vụ; ô chuyển đỏ khi vượt ngưỡng cảnh báo và hiện thông báo
+  một lần. Rê chuột để xem tóm tắt. Bấm chuột trái mở cửa sổ.
+- **Menu chuột phải**: Mở cửa sổ · Lấy số liệu · Gửi lên màn ngay · Tự đồng bộ khi số liệu đổi · Thoát.
+- **Cửa sổ** (khung AJS.Wpf.Shell, Sáng / Tối, Tiếng Việt / English):
+  - *Tổng quan*: ảnh đang/sẽ hiện trên màn (phóng 2 lần) và hạn mức chi tiết từng dịch vụ;
+  - *Màn e-ink*: địa chỉ Bluetooth, tiền tố tên, quét tìm màn;
+  - *Cài đặt*: tự gửi khi số liệu đổi, chạy cùng Windows, chu kỳ, khoảng cách tối thiểu, ngưỡng cảnh báo, chân trang,
+    bật / tắt từng nguồn số liệu;
+  - *Nhật ký*: các lần lấy số liệu và gửi màn trong phiên.
+- Đóng cửa sổ thì ứng dụng vẫn chạy ở khay; thoát bằng menu chuột phải.
+- **Chạy cùng Windows**: bật trong trang Cài đặt (ghi `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`, chạy ẩn với
+  `--hidden`).
+- `ajs-eink-sync-tray.exe --snapshot <thư mục>`: chụp từng trang cửa sổ và biểu tượng khay ra PNG (không hiện khay,
+  không gửi màn) — dùng để xem trước giao diện.
+
+Bản khay và lệnh `run` dùng chung khoá Bluetooth: nếu cả hai cùng chạy thì bên đến sau bỏ lượt, không gửi chồng.
+
+## Bản dòng lệnh
 
 ```powershell
 # Vẽ ảnh xem trước (không gửi) ra %APPDATA%\ajs-eink-sync\preview.png
@@ -68,7 +106,8 @@ ajs-eink-sync run
 Lần gửi đầu nếu chưa có địa chỉ màn, ứng dụng tự quét tên `NRF_EPD…` và lưu địa chỉ vào file cấu hình trên máy.
 Không chạy đồng thời hai ứng dụng cùng gửi lên một màn (vd tắt tùy chọn e-ink của ứng dụng khác khi dùng `run`).
 
-Chạy nền khi đăng nhập Windows: tạo shortcut tới `ajs-eink-sync.exe run` trong `shell:startup`, hoặc dùng Task Scheduler.
+Muốn chạy nền khi đăng nhập Windows thì nên dùng bản khay (bật "Chạy cùng Windows"). Với bản dòng lệnh: tạo shortcut tới
+`ajs-eink-sync.exe run` trong `shell:startup`, hoặc dùng Task Scheduler.
 
 ## Cấu hình
 
@@ -86,6 +125,8 @@ File `%APPDATA%\ajs-eink-sync\settings.json` (tự tạo lần chạy đầu; th
 | `EnableClaude` / `EnableAntigravity` / `EnableGrok` | `true` | Bật / tắt từng nguồn |
 | `UseClaudeCli` | `true` | Gọi `claude -p /usage` |
 | `ClaudeUsageFiles` | `[]` | File `rate_limits` của statusLine; trống = `%APPDATA%\ajs-eink-sync\claude_usage.json` và `%APPDATA%\AJSClipboard\claude_usage.json` |
+| `AutoSync` | `true` | Bản khay: tự gửi lên màn khi số liệu đổi |
+| `Ui` | `{}` | Bản khay: Sáng / Tối, ngôn ngữ, trang đang mở (do cửa sổ tự ghi) |
 
 Nhật ký: `%APPDATA%\ajs-eink-sync\eink-sync.log`.
 
@@ -124,4 +165,7 @@ trong repo này tự viết lại hoàn toàn, không chép mã của dự án g
 
 ## Giấy phép
 
-[MIT](LICENSE) © AJS JSC (AutoLISP JUST SIMPLE) — [autolisp.vn](https://autolisp.vn)
+Mã nguồn: [MIT](LICENSE) © AJS JSC (AutoLISP JUST SIMPLE) — [autolisp.vn](https://autolisp.vn)
+
+Logo AJS (`src/AjsEinkSync.Tray/Assets/logo-*.svg`) là nhận diện thương hiệu của AJS JSC, không thuộc phạm vi giấy phép MIT:
+bản fork / phân phối lại cần thay bằng logo của mình.

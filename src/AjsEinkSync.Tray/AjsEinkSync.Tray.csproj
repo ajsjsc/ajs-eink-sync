@@ -1,0 +1,40 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Bản có giao diện: biểu tượng ở khay hệ thống + cửa sổ AJS.Wpf.Shell -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <SupportedOSPlatformVersion>10.0.19041.0</SupportedOSPlatformVersion>
+    <UseWPF>true</UseWPF>
+    <!-- NotifyIcon (biểu tượng khay) của WinForms -->
+    <UseWindowsForms>true</UseWindowsForms>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AssemblyName>ajs-eink-sync-tray</AssemblyName>
+    <RootNamespace>AjsEinkSync.Tray</RootNamespace>
+    <ApplicationIcon>..\..\assets\app.ico</ApplicationIcon>
+    <StartupObject>AjsEinkSync.Tray.Program</StartupObject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Tránh trùng tên kiểu giữa WPF và WinForms / System.Drawing -->
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Logo AJS chuyển động: 3 lớp SVG (vòng chữ, đĩa đỏ, chữ A) lấy từ AJS Bundle Setup -->
+    <PackageReference Include="SharpVectors.Wpf" Version="1.8.6" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Resource Include="..\..\assets\app.ico" Link="app.ico" />
+    <Resource Include="Assets\*.svg" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\AjsEinkSync.Core\AjsEinkSync.Core.csproj" />
+    <ProjectReference Include="..\AJS.Wpf.Shell\AJS.Wpf.Shell.csproj" />
+  </ItemGroup>
+
+</Project>

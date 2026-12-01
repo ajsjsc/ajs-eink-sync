@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Lõi dùng chung của bản dòng lệnh và bản khay: lấy số liệu AI Usage, vẽ ảnh e-ink, gửi BLE, cấu hình -->
+  <PropertyGroup>
+    <!-- 10.0.19041 để dùng WinRT Bluetooth LE (Windows.Devices.Bluetooth) -->
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <SupportedOSPlatformVersion>10.0.19041.0</SupportedOSPlatformVersion>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>AjsEinkSync</RootNamespace>
+    <AssemblyName>AjsEinkSync.Core</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="System.Drawing.Common" Version="10.0.0" />
+  </ItemGroup>
+
+</Project>
