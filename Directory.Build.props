@@ -1,0 +1,8 @@
+<Project>
+  <PropertyGroup>
+    <Version>0.2.0</Version>
+    <Product>AJS E-ink Sync</Product>
+    <Company>AJS JSC</Company>
+    <Copyright>© AJS JSC (AutoLISP JUST SIMPLE)</Copyright>
+  </PropertyGroup>
+</Project>
