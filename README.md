@@ -117,7 +117,7 @@ Bản khay và lệnh `run` dùng chung khoá Bluetooth: nếu cả hai cùng ch
 ajs-eink-sync preview
 ajs-eink-sync preview --out D:\tmp\eink.png
 
-# Quét tìm màn (bấm nút trên màn để đánh thức trước)
+# Quét tìm màn (màn phải đang phát Bluetooth và không nối với thiết bị khác)
 ajs-eink-sync scan --save
 
 # Gửi lên màn một lần

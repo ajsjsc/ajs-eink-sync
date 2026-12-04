@@ -166,7 +166,7 @@ public sealed class SyncEngine : IDisposable
         var found = await EpdBleSender.ScanAsync(_options.DeviceNamePrefix, TimeSpan.FromSeconds(Math.Max(3, _options.ScanSeconds)), ct);
         if (found == null)
         {
-            SetStatus("Không thấy màn nào. Bấm nút trên màn để đánh thức rồi thử lại.", true);
+            SetStatus("Không thấy màn nào. Kiểm tra pin, ngắt kết nối màn với điện thoại hoặc trang web khác rồi thử lại.", true);
             return null;
         }
         if (save)
