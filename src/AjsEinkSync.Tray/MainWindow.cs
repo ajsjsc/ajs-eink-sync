@@ -346,8 +346,8 @@ public sealed class MainWindow : ShellWindow
         actions.Children.Add(scan);
         actions.Children.Add(clear);
         body.Children.Add(actions);
-        body.Children.Add(Caption(T("Màn ngủ thì không quét thấy: bấm nút trên màn để đánh thức trước khi quét.",
-            "A sleeping display can't be found: press its button to wake it before scanning.")));
+        body.Children.Add(Caption(T("Không quét thấy màn: kiểm tra pin, ngắt kết nối với điện thoại/trang web khác rồi quét lại (màn không có nút thì tháo lắp pin để khởi động lại).",
+            "Display not found: check its battery, disconnect it from phones/web pages, then scan again (no button? re-insert the battery to restart it).")));
         root.Children.Add(card);
 
         var hw = Card("", T("Phần cứng hỗ trợ", "Supported hardware"));
