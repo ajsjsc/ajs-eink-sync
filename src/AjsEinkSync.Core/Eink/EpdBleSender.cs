@@ -18,6 +18,8 @@ public sealed class EpdBleSender(Action<string> log)
     public static readonly Guid CharUuid = Guid.Parse("62750002-d828-918d-fb46-b6c11c675aec");
     private const byte CmdInit = 0x01, CmdRefresh = 0x05, CmdSetTime = 0x20, CmdWriteImage = 0x30;
     private const int MaxAttempts = 3;
+    /// <summary>Quét chủ động tối đa bấy nhiêu giây chờ màn phát quảng bá trước khi kết nối (màn có thể phát thưa để tiết kiệm pin).</summary>
+    public static readonly TimeSpan ScanTimeout = TimeSpan.FromSeconds(60);
     private const int MaxChunk = 128;
 
     /// <summary>Quét màn theo tiền tố tên hoặc service EPD; trả về màn có tín hiệu mạnh nhất.</summary>
@@ -53,6 +55,33 @@ public sealed class EpdBleSender(Action<string> log)
         }
     }
 
+    /// <summary>
+    /// Quét chủ động, chờ đúng màn <paramref name="address"/> phát quảng bá (như hộp chọn thiết bị của Chrome/Web Bluetooth).
+    /// Trả về RSSI khi thấy, null nếu hết <paramref name="timeout"/> mà không thấy.
+    /// </summary>
+    public static async Task<short?> WaitForAdvertisementAsync(ulong address, TimeSpan timeout, CancellationToken ct)
+    {
+        var seen = new TaskCompletionSource<short>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var watcher = new BluetoothLEAdvertisementWatcher { ScanningMode = BluetoothLEScanningMode.Active };
+        watcher.Received += (_, e) => { if (e.BluetoothAddress == address) seen.TrySetResult(e.RawSignalStrengthInDBm); };
+        watcher.Stopped += (_, e) =>
+        {
+            if (e.Error != BluetoothError.Success)
+                seen.TrySetException(new InvalidOperationException($"Bộ quét Bluetooth dừng: {e.Error}"));
+        };
+        watcher.Start();
+        try
+        {
+            var done = await Task.WhenAny(seen.Task, Task.Delay(timeout, ct));
+            ct.ThrowIfCancellationRequested();
+            return done == seen.Task ? await seen.Task : null;
+        }
+        finally
+        {
+            if (watcher.Status == BluetoothLEAdvertisementWatcherStatus.Started) watcher.Stop();
+        }
+    }
+
     public static string FormatAddress(ulong address) => address.ToString("X12");
 
     public static bool TryParseAddress(string? text, out ulong address)
@@ -72,6 +101,11 @@ public sealed class EpdBleSender(Action<string> log)
         byte[] black = Pack(frame, c => c != EinkColor.Black);
         byte[] red = Pack(frame, c => c != EinkColor.Red);
 
+        // Màn có thể phát quảng bá thưa: quét chủ động tới khi thấy màn rồi mới kết nối, thay vì gọi thẳng theo địa chỉ.
+        short? rssi = await WaitForAdvertisementAsync(address, ScanTimeout, ct);
+        if (rssi is { } r) log($"Thấy màn phát sóng (RSSI {r} dBm).");
+        else log($"Quét {ScanTimeout.TotalSeconds:0} giây không thấy màn phát sóng (hết pin, đang nối với thiết bị khác hoặc ngoài tầm) — vẫn thử kết nối trực tiếp.");
+
         Exception? last = null;
         for (int attempt = 1; attempt <= MaxAttempts; attempt++)
         {
@@ -86,7 +120,13 @@ public sealed class EpdBleSender(Action<string> log)
                 last = ex;
                 log($"Lần {attempt}/{MaxAttempts} lỗi: {ex.GetBaseException().Message}");
                 if (ex is NotSupportedException) break;
-                if (attempt < MaxAttempts) await Task.Delay(TimeSpan.FromSeconds(2 * attempt), ct);
+                // Màn không phát sóng ngay từ đầu và vẫn không tìm thấy: thử thêm chỉ phí thời gian.
+                if (rssi is null && ex.Message.StartsWith("Không tìm thấy màn", StringComparison.Ordinal)) break;
+                if (attempt < MaxAttempts)
+                {
+                    await Task.Delay(TimeSpan.FromSeconds(attempt), ct);
+                    await WaitForAdvertisementAsync(address, TimeSpan.FromSeconds(20), ct);
+                }
             }
         }
         throw new InvalidOperationException($"Không gửi được ảnh lên màn: {last?.GetBaseException().Message}", last);
